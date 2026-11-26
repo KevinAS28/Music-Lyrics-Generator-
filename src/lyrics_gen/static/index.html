@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Better Lyrics Generator</title>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --card: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.11);
+      --text: #f3f6ff;
+      --muted: rgba(243, 246, 255, 0.62);
+      --accent: #7cc4ff;
+      --accent-strong: #38bdf8;
+      --ok: #6ee7b7;
+      --err: #fca5a5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(56, 189, 248, 0.18), transparent 65%),
+        radial-gradient(800px 500px at 90% 10%, rgba(167, 139, 250, 0.16), transparent 65%),
+        var(--bg);
+      padding: 28px 20px 60px;
+    }
+    .wrap { max-width: 1060px; margin: 0 auto; display: grid; gap: 18px; }
+    header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    h1 { margin: 0; font-size: 1.5rem; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: 4px 0 0; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      backdrop-filter: blur(18px);
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .grid-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 12px; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.78rem; color: var(--muted); }
+    input[type="text"], input[type="password"], input[type="file"], select, textarea {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent-strong); }
+    .url-input { flex: 1; min-width: 260px; }
+    button {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.16); }
+    button:active { transform: scale(0.98); }
+    button.primary {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      border-color: transparent;
+      color: #07101f;
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .check-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+    .check-row label { flex-direction: row; align-items: center; gap: 7px; font-size: 0.85rem; color: var(--text); cursor: pointer; }
+    .logs {
+      margin-top: 12px;
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      color: var(--muted);
+      max-height: 140px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      display: none;
+    }
+    .logs.visible { display: block; }
+    .logs .err { color: var(--err); }
+    .workspace { display: none; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .workspace.visible { display: grid; }
+    @media (max-width: 820px) { .workspace { grid-template-columns: 1fr; } }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .meta-chip {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .meta-chip:hover { border-color: var(--accent); }
+    .meta-chip small { display: block; font-size: 0.7rem; color: var(--muted); }
+    .meta-chip span { font-size: 0.84rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    audio { width: 100%; margin: 6px 0 12px; border-radius: 10px; }
+    .preview {
+      height: 360px;
+      overflow-y: auto;
+      background: rgba(0, 0, 0, 0.32);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      scroll-behavior: smooth;
+    }
+    .p-line {
+      padding: 6px 8px;
+      border-radius: 8px;
+      color: rgba(255, 255, 255, 0.42);
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: color 0.2s, background 0.2s, transform 0.2s;
+    }
+    .p-line:hover { background: rgba(255, 255, 255, 0.06); color: rgba(255, 255, 255, 0.78); }
+    .p-line.active { color: #ffffff; background: rgba(124, 196, 255, 0.14); transform: translateX(3px); }
+    .p-line .ts { font-family: ui-monospace, monospace; font-size: 0.74rem; color: var(--accent); margin-right: 8px; opacity: 0.75; }
+    textarea#lrcEditor {
+      width: 100%;
+      height: 360px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: #111827; border: 1px solid var(--ok); color: var(--ok);
+      padding: 10px 14px; border-radius: 10px; font-size: 0.85rem; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Better Lyrics Generator</h1>
+        <p class="sub">Generate synced LRC lyrics from YouTube Music tracks or audio files — ready to paste into Better Lyrics → Unison.</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="row">
+        <input id="urlInput" class="url-input" type="text" placeholder="Paste YouTube Music URL or 11-char video ID (e.g. https://music.youtube.com/watch?v=...)" />
+        <button id="genBtn" class="primary">Generate Lyrics</button>
+      </div>
+
+      <div class="grid-opts">
+        <label>
+          Backend
+          <select id="backendSel">
+            <option value="mlx" selected>Local Apple Silicon GPU (mlx-whisper)</option>
+            <option value="gemini">Gemini API (Cloud)</option>
+          </select>
+        </label>
+        <label>
+          Model
+          <select id="modelSel">
+            <option value="turbo" selected>whisper-large-v3-turbo (Fast + Accurate)</option>
+            <option value="large-v3">whisper-large-v3 (Max Accuracy)</option>
+            <option value="medium">whisper-medium</option>
+            <option value="small">whisper-small (Lightest)</option>
+          </select>
+        </label>
+        <label>
+          Language
+          <select id="langSel">
+            <option value="" selected>Auto-detect</option>
+            <option value="en">English (en)</option>
+            <option value="ru">Russian (ru)</option>
+            <option value="id">Indonesian (id)</option>
+            <option value="ja">Japanese (ja)</option>
+            <option value="ko">Korean (ko)</option>
+            <option value="zh">Chinese (zh)</option>
+            <option value="es">Spanish (es)</option>
+          </select>
+        </label>
+        <label>
+          YouTube Cookies (if sign-in required)
+          <select id="cookiesSel">
+            <option value="" selected>None (Auto)</option>
+            <option value="chrome:Profile 1">Chrome (Profile 1)</option>
+            <option value="chrome">Chrome (Default)</option>
+            <option value="firefox">Firefox</option>
+            <option value="safari">Safari</option>
+          </select>
+        </label>
+        <label>
+          Or Upload Local Audio
+          <input id="fileInput" type="file" accept="audio/*,.m4a,.mp3,.wav,.flac,.ogg" />
+        </label>
+      </div>
+
+      <div id="apiKeyRow" class="row hidden" style="margin-top: 12px;">
+        <label style="flex: 1;">
+          Gemini API Key (optional if GEMINI_API_KEY env var is set)
+          <input id="apiKeyInput" type="password" placeholder="AIza..." />
+        </label>
+      </div>
+
+      <div class="check-row">
+        <label><input id="wordSyncChk" type="checkbox" /> Word-level sync (Enhanced LRC)</label>
+        <label><input id="metaChk" type="checkbox" checked /> Include [ti:] / [ar:] metadata tags</label>
+      </div>
+
+      <div id="logBox" class="logs"></div>
+    </section>
+
+    <section id="metaCard" class="card hidden">
+      <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+        <strong>Unison Metadata (click any card to copy)</strong>
+        <a href="https://music.youtube.com" target="_blank" style="color: var(--accent); font-size: 0.82rem; text-decoration: none;">Open YouTube Music ↗</a>
+      </div>
+      <div id="metaGrid" class="meta-grid"></div>
+    </section>
+
+    <section id="workspace" class="workspace">
+      <div class="card">
+        <div class="row" style="justify-content: space-between; margin-bottom: 8px;">
+          <strong>Live Sync Preview</strong>
+          <small style="color: var(--muted);">Click any line to seek</small>
+        </div>
+        <audio id="audioPlayer" controls></audio>
+        <div id="lyricsPreview" class="preview"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+          <strong>LRC Editor</strong>
+          <div class="row" style="gap: 6px;">
+            <button data-shift="-0.5">-0.5s</button>
+            <button data-shift="-0.1">-0.1s</button>
+            <button data-shift="0.1">+0.1s</button>
+            <button data-shift="0.5">+0.5s</button>
+          </div>
+        </div>
+        <textarea id="lrcEditor" spellcheck="false"></textarea>
+        <div class="row" style="margin-top: 12px; justify-content: flex-end;">
+          <button id="downloadBtn">Download .lrc</button>
+          <button id="copyBtn" class="primary">Copy LRC for Unison</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast">Copied!</div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let currentTrack = {};
+    let parsedLines = [];
+    let pollTimer = null;
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    $("backendSel").addEventListener("change", () => {
+      const isGemini = $("backendSel").value === "gemini";
+      $("apiKeyRow").classList.toggle("hidden", !isGemini);
+      $("modelSel").innerHTML = isGemini
+        ? `<option value="gemini-2.5-flash" selected>gemini-2.5-flash</option><option value="gemini-2.5-pro">gemini-2.5-pro</option>`
+        : `<option value="turbo" selected>whisper-large-v3-turbo (Fast + Accurate)</option>
+           <option value="large-v3">whisper-large-v3 (Max Accuracy)</option>
+           <option value="medium">whisper-medium</option>
+           <option value="small">whisper-small (Lightest)</option>`;
+    });
+
+    function parseLrc(text) {
+      const lines = [];
+      for (const raw of text.split(/\r?\n/)) {
+        const m = raw.match(/^\[(\d{1,3}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)$/);
+        if (!m) continue;
+        const frac = m[3] ? parseInt(m[3], 10) / Math.pow(10, m[3].length) : 0;
+        const sec = parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + frac;
+        const cleanText = m[4].replace(/<\d{1,3}:\d{2}(?:\.\d{1,3})?>/g, "").replace(/\s+/g, " ").trim();
+        if (!cleanText) continue;
+        lines.push({ time: sec, ts: `${m[1]}:${m[2]}.${(m[3] || "00").padEnd(2, "0")}`, text: cleanText });
+      }
+      return lines.sort((a, b) => a.time - b.time);
+    }
+
+    function renderPreview() {
+      parsedLines = parseLrc($("lrcEditor").value);
+      const box = $("lyricsPreview");
+      box.innerHTML = "";
+      parsedLines.forEach((line, idx) => {
+        const div = document.createElement("div");
+        div.className = "p-line";
+        div.dataset.idx = idx;
+        div.innerHTML = `<span class="ts">[${line.ts}]</span>${line.text.replace(/</g, "&lt;")}`;
+        div.addEventListener("click", () => {
+          $("audioPlayer").currentTime = line.time;
+          $("audioPlayer").play().catch(() => {});
+        });
+        box.appendChild(div);
+      });
+    }
+
+    $("lrcEditor").addEventListener("input", renderPreview);
+
+    $("audioPlayer").addEventListener("timeupdate", () => {
+      const t = $("audioPlayer").currentTime;
+      let activeIdx = -1;
+      for (let i = 0; i < parsedLines.length; i++) {
+        if (parsedLines[i].time <= t + 0.08) activeIdx = i;
+        else break;
+      }
+      const nodes = $("lyricsPreview").children;
+      for (let i = 0; i < nodes.length; i++) {
+        const isActive = i === activeIdx;
+        if (nodes[i].classList.contains("active") !== isActive) {
+          nodes[i].classList.toggle("active", isActive);
+          if (isActive) nodes[i].scrollIntoView({ block: "center", behavior: "smooth" });
+        }
+      }
+    });
+
+    function renderMeta(track, lang) {
+      currentTrack = track || {};
+      const items = [
+        ["Song", track.title || ""],
+        ["Artist", track.artist || ""],
+        ["Album", track.album || "—"],
+        ["Duration (s)", track.duration ? String(Math.round(track.duration)) : "—"],
+        ["Video ID", track.video_id || "—"],
+        ["Language", lang || "—"],
+      ];
+      $("metaGrid").innerHTML = items.map(([k, v]) => `
+        <div class="meta-chip" data-copy="${String(v).replace(/"/g, "&quot;")}">
+          <div style="min-width:0;">
+            <small>${k}</small>
+            <span>${String(v).replace(/</g, "&lt;")}</span>
+          </div>
+        </div>
+      `).join("");
+      $("metaGrid").querySelectorAll(".meta-chip").forEach((el) => {
+        el.addEventListener("click", () => {
+          const val = el.dataset.copy;
+          if (val && val !== "—") {
+            navigator.clipboard.writeText(val);
+            showToast(`Copied: ${val}`);
+          }
+        });
+      });
+      $("metaCard").classList.remove("hidden");
+    }
+
+    async function startJob() {
+      const file = $("fileInput").files[0];
+      const url = $("urlInput").value.trim();
+      if (!file && !url) {
+        showToast("Enter a YouTube Music URL or choose an audio file.");
+        return;
+      }
+      $("genBtn").disabled = true;
+      $("logBox").classList.add("visible");
+      $("logBox").textContent = "Starting job...";
+      clearInterval(pollTimer);
+
+      try {
+        let resp;
+        if (file) {
+          const fd = new FormData();
+          fd.append("file", file);
+          fd.append("backend", $("backendSel").value);
+          fd.append("model", $("modelSel").value);
+          fd.append("language", $("langSel").value);
+          fd.append("word_sync", $("wordSyncChk").checked ? "true" : "false");
+          fd.append("include_meta", $("metaChk").checked ? "true" : "false");
+          fd.append("api_key", $("apiKeyInput").value.trim());
+          resp = await fetch("/api/upload", { method: "POST", body: fd });
+        } else {
+          resp = await fetch("/api/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              url,
+              backend: $("backendSel").value,
+              model: $("modelSel").value,
+              language: $("langSel").value || null,
+              word_sync: $("wordSyncChk").checked,
+              include_meta: $("metaChk").checked,
+              api_key: $("apiKeyInput").value.trim() || null,
+              cookies_from_browser: $("cookiesSel").value || null,
+            }),
+          });
+        }
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "Failed to start job");
+        pollJob(data.job_id);
+      } catch (err) {
+        $("logBox").innerHTML = `<span class="err">${err.message}</span>`;
+        $("genBtn").disabled = false;
+      }
+    }
+
+    function pollJob(jobId) {
+      pollTimer = setInterval(async () => {
+        try {
+          const r = await fetch(`/api/jobs/${jobId}`);
+          const job = await r.json();
+          $("logBox").textContent = (job.logs || []).join("\n") || "Working...";
+          $("logBox").scrollTop = $("logBox").scrollHeight;
+          if (job.status === "done") {
+            clearInterval(pollTimer);
+            $("genBtn").disabled = false;
+            $("lrcEditor").value = job.lrc;
+            renderPreview();
+            renderMeta(job.track, job.detected_language);
+            if (job.has_audio) {
+              $("audioPlayer").src = `/api/audio/${jobId}`;
+            }
+            $("workspace").classList.add("visible");
+            showToast("Lyrics generated!");
+          } else if (job.status === "error") {
+            clearInterval(pollTimer);
+            $("genBtn").disabled = false;
+          }
+        } catch (err) {
+          clearInterval(pollTimer);
+          $("genBtn").disabled = false;
+          $("logBox").innerHTML += `\n<span class="err">${err.message}</span>`;
+        }
+      }, 900);
+    }
+
+    $("genBtn").addEventListener("click", startJob);
+    $("urlInput").addEventListener("keydown", (e) => { if (e.key === "Enter") startJob(); });
+
+    document.querySelectorAll("button[data-shift]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const offset = parseFloat(btn.dataset.shift);
+        const r = await fetch("/api/shift", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lrc: $("lrcEditor").value, offset }),
+        });
+        const data = await r.json();
+        $("lrcEditor").value = data.lrc;
+        renderPreview();
+        showToast(`Shifted timestamps by ${offset > 0 ? "+" : ""}${offset}s`);
+      });
+    });
+
+    $("copyBtn").addEventListener("click", () => {
+      navigator.clipboard.writeText($("lrcEditor").value);
+      showToast("LRC copied — paste into Better Lyrics → Unison!");
+    });
+
+    $("downloadBtn").addEventListener("click", () => {
+      const name = currentTrack.artist
+        ? `${currentTrack.artist} - ${currentTrack.title}.lrc`
+        : `${currentTrack.title || "lyrics"}.lrc`;
+      const blob = new Blob([$("lrcEditor").value], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name.replace(/[\\/:*?"<>|]+/g, "_");
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    // Save/restore preferences and support 1-click ?url=...&autostart=1 from the Chrome extension
+    const PREF_KEY = "blyrics_gen_prefs_v1";
+    function savePrefs() {
+      localStorage.setItem(PREF_KEY, JSON.stringify({
+        backend: $("backendSel").value,
+        model: $("modelSel").value,
+        language: $("langSel").value,
+        cookies: $("cookiesSel").value,
+        wordSync: $("wordSyncChk").checked,
+        includeMeta: $("metaChk").checked,
+      }));
+    }
+    ["backendSel", "modelSel", "langSel", "cookiesSel", "wordSyncChk", "metaChk"].forEach((id) => {
+      $(id).addEventListener("change", savePrefs);
+    });
+
+    async function initApp() {
+      let cachedModels = [];
+      let defaultModel = "turbo";
+      try {
+        const h = await (await fetch("/api/health")).json();
+        cachedModels = h.cached_models || [];
+        defaultModel = h.default_model || "turbo";
+      } catch {}
+
+      // Mark already-cached local models in the dropdown
+      for (const opt of $("modelSel").options) {
+        if (cachedModels.includes(opt.value)) {
+          opt.textContent = `${opt.textContent} ✓ Cached`;
+        }
+      }
+
+      // Restore saved preferences or smart-default to an already-cached model
+      const saved = JSON.parse(localStorage.getItem(PREF_KEY) || "null");
+      if (saved) {
+        if (saved.backend) {
+          $("backendSel").value = saved.backend;
+          $("backendSel").dispatchEvent(new Event("change"));
+        }
+        if (saved.model && [...$("modelSel").options].some((o) => o.value === saved.model)) {
+          $("modelSel").value = saved.model;
+        }
+        if (typeof saved.language === "string") $("langSel").value = saved.language;
+        if (typeof saved.cookies === "string") $("cookiesSel").value = saved.cookies;
+        if (typeof saved.wordSync === "boolean") $("wordSyncChk").checked = saved.wordSync;
+        if (typeof saved.includeMeta === "boolean") $("metaChk").checked = saved.includeMeta;
+      } else if ([...$("modelSel").options].some((o) => o.value === defaultModel)) {
+        $("modelSel").value = defaultModel;
+      }
+
+      // Handle 1-click launch from Companion Extension (?url=...&autostart=1)
+      const params = new URLSearchParams(window.location.search);
+      const qUrl = params.get("url");
+      if (qUrl) {
+        $("urlInput").value = qUrl;
+        if (params.get("lang")) $("langSel").value = params.get("lang");
+        if (params.get("word_sync") === "1") $("wordSyncChk").checked = true;
+        if (params.get("autostart") === "1") {
+          startJob();
+        }
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>

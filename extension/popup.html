@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Better Lyrics Generator</title>
+  <style>
+    body {
+      margin: 0;
+      width: 290px;
+      padding: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
+      background: #0d1018;
+      color: #f3f6ff;
+    }
+    .head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.7);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #9ca3af; }
+    .pill.ok { background: rgba(110, 231, 183, 0.14); color: #6ee7b7; }
+    .pill.ok .dot { background: #6ee7b7; }
+    .pill.err { background: rgba(252, 165, 165, 0.14); color: #fca5a5; }
+    .pill.err .dot { background: #fca5a5; }
+    .track {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .track-name { font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-sub { color: rgba(255, 255, 255, 0.6); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btns { display: grid; gap: 8px; }
+    button {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f3f6ff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.15); }
+    button.primary {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      border-color: transparent;
+      color: #07101f;
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hint { margin-top: 10px; font-size: 11px; color: rgba(255, 255, 255, 0.52); line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <div class="title">Better Lyrics Gen</div>
+    <div id="statusPill" class="pill"><span class="dot"></span>Checking…</div>
+  </div>
+
+  <div id="trackBox" class="track">
+    <div id="trackName" class="track-name">No YouTube Music tab detected</div>
+    <div id="trackSub" class="track-sub">Open music.youtube.com or launch the UI below</div>
+  </div>
+
+  <div class="btns">
+    <button id="genCurrentBtn" class="primary" disabled>✨ Generate for Current Track</button>
+    <button id="openUiBtn">Open Generator UI</button>
+  </div>
+
+  <div id="hint" class="hint">Local service runs automatically at 127.0.0.1:8765.</div>
+  <script src="popup.js"></script>
+</body>
+</html>
